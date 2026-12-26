@@ -1,24 +1,15 @@
-# Default API proxies
+# Sample API proxies
 
-This directory contains the default API proxies that are provided with every 
-organization on Apigee Edge. If you create an account on Apigee Edge, and 
-then you log in to the Edge management UI, you will see these two API 
-proxies in your organization.
+- [helloworld](helloworld/README.md) calls the public Apigee mock target.
+- `oauth` demonstrates OAuth client credentials and token refresh policies.
 
-They are:
-
-* **helloworld** -- A simple API proxy that sends requests to Apigee's `http://mocktarget.apigee.net` sample target, which returns a variety of sample responses. The API proxy includes a Quota policy and an Assign Message policy that provides CORS support.
-* **oauth** -- An OAuth endpoint for generating access tokens with the client credentials grant type. 
-
-We provide them here for convenience. If you need to reset to 'factory settings' you can simply deploy the API proxies provided here.
-
-### Ask the community
-
-[![alt text](../images/apigee-community.png "Apigee Community is a great place to ask questions and find answers about developing API proxies. ")](https://community.apigee.com?via=github)
+The [manual pipeline](../README.md) deploys each proxy from its
+`apiproxy/` directory. Check for existing proxies with the same names
+before deploying.
 
 ---
 
-Copyright © 2016 Apigee Corporation
+Copyright Â© 2016 Apigee Corporation
 
 Licensed under the Apache License, Version 2.0 (the "License"); you may not use
 this file except in compliance with the License. You may obtain a copy

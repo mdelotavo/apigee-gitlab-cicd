@@ -47,8 +47,7 @@ The JSON `name` must match the filename. Keep secrets out of Git. **KVM push
 can delete remote keys omitted from the local entry list.** Products can affect
 production even when only `test` is selected. Deployments can replace revisions.
 Proxy linting runs first unless disabled, then configuration, shared flows,
-proxies and products. The bundled Postman collection targets Postman Echo,
-so it is not a deployment check.
+proxies and products. The CLI builds proxy ZIPs from the tracked source directories.
 
 ## Test locally
 
