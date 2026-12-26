@@ -1,17 +1,62 @@
-# Apigee CI/CD GitLab Proof of Concept
+# apigee-gitlab-cicd
 
-**Please note that this project was created as a temporary experiment and is no longer actively maintained.**
+This example deploys Apigee Edge resources through a manual GitLab pipeline.
 
-This repository contains a proof of concept for deploying an API proxy to Apigee Edge using GitLab CI/CD and the "apigeetool" command-line tool. The pipeline is configured to deploy the proxy to the "test" environment in Apigee Edge and is triggered manually.
+> **Disclaimer**
+>
+> This project was updated for completeness before archiving to show how to
+> use the latest Darumatic CI/CD image at the time of the update
+> (`darumatic/apigee-cicd:0.59.0`). It was tested offline only.
+> There is no guarantee it will work out of the box.
 
-While this project was useful as a proof of concept, it should not be used as a starting point for new projects or as an example of best practices. It is being archived for reference purposes only.
+## Run a pipeline
 
-If you're interested in learning more about deploying API proxies to Apigee Edge using GitLab CI/CD, we recommend checking out the official documentation and resources provided by Apigee.
+1. Use a GitLab runner with Docker access to the public image. In **Settings >
+   CI/CD > Variables**, set `APIGEE_ORG`, `APIGEE_USERNAME` and `APIGEE_PASSWORD`
+   for a non-interactive account. Mask the password and protect credentials.
+   For machine-user OAuth, set `APIGEE_IS_TOKEN=true` and supply
+   `APIGEE_ZONENAME` if required. Use a trusted, protected ref.
+2. Open **Build > Pipelines > New pipeline**. To try the included example,
+   select `SYNC_MODE=selected`, `RESOURCES=apis`, `NAMES=helloworld` and
+   `ENVIRONMENTS=test`. The sample uses a public mock backend.
+3. Review **plan** and its `child.yml` artifact. Stop here for a preview.
+   Start **deploy** to run the generated jobs. Check the target organisation
+   first. The sample names `helloworld` and `oauth` may already exist.
 
-## Getting Started
+## Scope
 
-As this project is no longer actively maintained, we do not recommend attempting to use it to deploy API proxies to Apigee Edge. If you're looking for guidance on how to do this, please refer to the official Apigee documentation and resources.
+- `changed` (default) compares HEAD to its first parent. The first commit
+  includes all tracked resources. Changes under one proxy bundle deploy it
+  once per environment. Removing an entire resource never schedules a delete.
+- `selected` deploys explicitly named resources regardless of Git changes.
+- `full` includes unchanged resources within the selected filters.
+  For everything, set `RESOURCES=all` and leave `NAMES` blank.
 
-## Contributing
+Use comma-separated types, exact names and environments. Names apply across
+selected types. The defaults are `apis` and `test`. To change the default mode,
+edit `SYNC_MODE.value` in `.gitlab-ci.yml`. No matches produce a no-op child.
 
-As this project is being archived, we are not accepting contributions or pull requests at this time.
+| Type | Tracked input |
+| --- | --- |
+| `targetservers`, `caches`, `keyvaluemaps` | `environments/<env>/<type>/<name>.json` |
+| `sharedflows` | `sharedflows/<name>.zip` containing `sharedflowbundle/` |
+| `apis` | `api-proxies/<name>/apiproxy/` |
+| `apiproducts` | `apiproducts/<name>.json` (once per organisation) |
+
+The JSON `name` must match the filename. Keep secrets out of Git. **KVM push
+can delete remote keys omitted from the local entry list.** Products can affect
+production even when only `test` is selected. Deployments can replace revisions.
+Proxy linting runs first unless disabled, then configuration, shared flows,
+proxies and products. The bundled Postman collection targets Postman Echo,
+so it is not a deployment check.
+
+## Test locally
+
+Python 3.10+ and Git are sufficient for the planner tests. The image also
+checks the generated arguments against the installed CLI without contacting Edge.
+
+```sh
+python3 -m unittest -v
+SYNC_MODE=selected NAMES=helloworld python3 pipeline.py
+docker run --rm --network none -v "$PWD:/project:ro" -w /project darumatic/apigee-cicd:0.59.0 python -B -m unittest -v
+```

@@ -1,27 +1,49 @@
-image: registry.gitlab.com/mtdelotavo/apigee_automation:latest
+workflow:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "web"'
 
-stages:
-  - lint
-  - deploy
-  - test
+stages: [plan, deploy]
 
-lint-job:
-  stage: lint
-  when: manual
+variables:
+  SYNC_MODE:
+    value: "changed"
+    options: ["changed", "selected", "full"]
+    description: "Changed: last commit vs first parent. Selected: require resource names. Full: all matching resources, even unchanged."
+  RESOURCES:
+    value: "apis"
+    description: "Comma-separated types: apis, sharedflows, targetservers, caches, keyvaluemaps, apiproducts or all. Products are organisation-wide."
+  NAMES:
+    value: ""
+    description: "Comma-separated exact names, e.g. helloworld. Required for selected mode. Blank matches all names in scope."
+  ENVIRONMENTS:
+    value: "test"
+    description: "Comma-separated Edge environments, e.g. test,prod. Does not restrict API products."
+  LINT_PROXIES:
+    value: "true"
+    options: ["true", "false"]
+    description: "Check selected proxy bundles with apigeelint before deploying."
+
+plan:
+  image: darumatic/apigee-cicd:0.59.0
+  stage: plan
+  variables:
+    GIT_DEPTH: "2"
   script:
-    - rm api-proxies/README.md
-    - for file in api-proxies/*; do echo $file; apigeelint -s $file/apiproxy/ -f table.js; done
-  allow_failure: true
+    - python -B -m unittest -v
+    - python -B pipeline.py > child.yml
+  artifacts:
+    paths: [child.yml]
+    expire_in: 1 day
 
-deploy-job:
+deploy:
   stage: deploy
   when: manual
-  script:
-    - apigeetool deployproxy --verbose --organization $APIGEE_ORG --username $APIGEE_USER --password $APIGEE_PASSWORD --environments test --api helloworld --directory api-proxies/helloworld/
-
-test-job:
-  stage: test
-  when: manual
-  script:
-    - for file in postman/*; do echo $file; newman run $file; done
-  allow_failure: true
+  allow_failure: false
+  trigger:
+    include:
+      - artifact: child.yml
+        job: plan
+    strategy: depend
+    forward:
+      yaml_variables: false
+      pipeline_variables: false
